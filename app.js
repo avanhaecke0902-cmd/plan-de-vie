@@ -524,9 +524,16 @@ function rCagnotte(){
   const txEl=document.getElementById('txlist');txEl.innerHTML='';
   if(!st.txs.length){txEl.innerHTML='<div class="empty">Aucune transaction pour l\'instant</div>';return;}
   [...st.txs].reverse().forEach(t=>{
-    const d=document.createElement('div');d.className='tx';
+    if(!t.id)t.id=Date.now()+Math.random();
+    const d=document.createElement('div');d.className='tx';d.dataset.txid=t.id;
     const sign=t.type==='earn'?'+':'-';
-    d.innerHTML=`<div><div class="tn2">${t.n}</div><div class="tdt">${t.date}</div></div><div class="ta ${t.type}">${sign}${t.a.toFixed(2)} €</div>`;
+    const isManual=t.type==='spend'&&!t._d&&!t._wk&&!t._tk;
+    d.innerHTML=`<div><div class="tn2">${t.n}</div><div class="tdt">${t.date}</div></div>`+
+      `<div style="display:flex;align-items:center;gap:6px">`+
+      `<div class="ta ${t.type}">${sign}${t.a.toFixed(2)} €</div>`+
+      (isManual?`<button class="tx-btn tx-edit-btn" onclick="editTx(${t.id})" title="Modifier">✎</button>`+
+                `<button class="tx-btn tx-del-btn" onclick="deleteTx(${t.id})" title="Supprimer">✕</button>`:'')
+      +`</div>`;
     txEl.appendChild(d);
   });
 }
@@ -920,9 +927,36 @@ function addPurchase(){
   const n=document.getElementById('pur-n').value.trim();
   const a=parseFloat(document.getElementById('pur-a').value);
   if(!n||isNaN(a)||a<=0){alert('Remplis les deux champs.');return;}
-  st.balance-=a;st.txs.push({n,a,type:'spend',date:dk()});
+  st.balance-=a;st.txs.push({id:Date.now(),n,a,type:'spend',date:dk()});
   document.getElementById('pur-n').value='';document.getElementById('pur-a').value='';
   checkTrophies();save();rAll();
+}
+function deleteTx(id){
+  const tx=st.txs.find(t=>t.id===id);if(!tx)return;
+  if(!confirm(`Supprimer "${tx.n}" (${tx.a.toFixed(2)} €) ?`))return;
+  st.txs=st.txs.filter(t=>t.id!==id);
+  st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
+  checkTrophies();save();rCagnotte();rHdr();
+}
+function editTx(id){
+  const tx=st.txs.find(t=>t.id===id);if(!tx)return;
+  const row=document.querySelector(`[data-txid="${id}"]`);if(!row)return;
+  row.innerHTML=`<div style="flex:1;display:flex;flex-direction:column;gap:6px">`+
+    `<input type="text" class="tx-inp" id="edit-n-${id}" value="${tx.n}">`+
+    `<input type="number" class="tx-inp" id="edit-a-${id}" value="${tx.a}" min="0.01" step="0.01">`+
+    `</div><div style="display:flex;flex-direction:column;gap:4px;margin-left:8px">`+
+    `<button class="tx-btn tx-save-btn" onclick="saveTx(${id})">✓</button>`+
+    `<button class="tx-btn tx-cancel-btn" onclick="rCagnotte()">✕</button></div>`;
+  document.getElementById(`edit-n-${id}`).focus();
+}
+function saveTx(id){
+  const tx=st.txs.find(t=>t.id===id);if(!tx)return;
+  const n=document.getElementById(`edit-n-${id}`).value.trim();
+  const a=parseFloat(document.getElementById(`edit-a-${id}`).value);
+  if(!n||isNaN(a)||a<=0){alert('Remplis les deux champs.');return;}
+  tx.n=n;tx.a=a;
+  st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
+  checkTrophies();save();rCagnotte();rHdr();
 }
 function unlockManual(id){
   if(!st.trophies.includes(id))st.trophies.push(id);save();rTrophees();

@@ -126,6 +126,12 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 .tn2{font-size:13px;font-weight:500}.tdt{font-size:11px;color:var(--muted);margin-top:1px}
 .ta{font-size:14px;font-weight:700}
 .ta.earn{color:var(--success)}.ta.spend{color:var(--danger)}
+.tx-btn{border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;padding:4px 7px;line-height:1}
+.tx-edit-btn{background:var(--card2,#2a2a3a);color:var(--muted)}
+.tx-del-btn{background:#3a1f1f;color:var(--danger)}
+.tx-save-btn{background:#1a3a2a;color:var(--success)}
+.tx-cancel-btn{background:var(--card2,#2a2a3a);color:var(--muted)}
+.tx-inp{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--333,#333);border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}
 /* EMPTY */
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:24px;background:var(--card);border-radius:var(--rs)}
 /* LABEL */
