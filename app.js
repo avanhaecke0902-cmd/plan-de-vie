@@ -114,13 +114,13 @@ function getLvl(totalXP){
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 function defState(){
-  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankings:{simple:'',double:'',mixte:''},mainHabit:'nicotine'};
+  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankings:{simple:'',double:'',mixte:''},mainHabit:'nicotine',headerPhrase:''};
 }
 function load(){
   try{
     const s=localStorage.getItem('pv1');if(!s)return defState();
     const saved=JSON.parse(s);const def=defState();
-    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankings:saved.rankings||{simple:'',double:'',mixte:''},mainHabit:saved.mainHabit||'nicotine'};
+    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankings:saved.rankings||{simple:'',double:'',mixte:''},mainHabit:saved.mainHabit||'nicotine',headerPhrase:saved.headerPhrase||''};
   }catch(e){return defState();}
 }
 function save(sync=true){
@@ -540,13 +540,19 @@ function rCagnotte(){
 
 // ── RENDER — MISSION ──────────────────────────────────────────────────────────
 function rMission(){
-  if(!st.bilans)return;
-  const bilan=st.bilans[wk(dk())];
   const card=document.getElementById('mission-card');
   const md=document.getElementById('mission-day');
-  const text=bilan&&bilan.phrase;
+  const text=st.headerPhrase&&st.headerPhrase.trim();
   if(text){md.textContent=text;card.classList.add('show');}
   else{card.classList.remove('show');}
+}
+function saveHeaderPhrase(){
+  const ta=document.getElementById('p-header-phrase');
+  if(!ta)return;
+  st.headerPhrase=ta.value.trim();
+  save();rMission();
+  const toast=document.getElementById('saved-toast-phrase');
+  if(toast){toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000);}
 }
 
 // ── RENDER — BILAN (phrase hebdo) ─────────────────────────────────────────────
@@ -712,6 +718,8 @@ function rParams(){
   renderHabList('params-habAll',getHabAll(),true);
   renderHabList('params-habWK',getHabWK(),false);
   document.getElementById('p-s1end').value=st.s1End||S1_END;
+  const ta=document.getElementById('p-header-phrase');
+  if(ta){ta.value=st.headerPhrase||'';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
   const sel=document.getElementById('p-main-habit');
   if(sel){
     const cur=st.mainHabit||'nicotine';

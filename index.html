@@ -183,17 +183,6 @@
         </div>
       </div>
     </div>
-    <!-- BILAN -->
-    <div id="view-bilan" class="view">
-      <div class="st" style="margin-top:0">Phrase de la semaine</div>
-      <div class="bilan-block">
-        <h3>✍️ Mon intention cette semaine</h3>
-        <textarea id="b-phrase" placeholder="La phrase clé, l'intention, le focus de cette semaine..."></textarea>
-      </div>
-      <button class="save-btn" onclick="saveBilan()">Enregistrer</button>
-      <div class="saved-toast" id="saved-toast">✓ Enregistré !</div>
-      <div id="arch-list"></div>
-    </div>
     <!-- PARAMÈTRES -->
     <div id="view-params" class="view">
       <div class="st" style="margin-top:0">Habitudes quotidiennes</div>
@@ -205,6 +194,11 @@
       <div class="params-info">Modifier l'XP ou le poids € recalcule l'historique depuis le début.</div>
       <button class="save-btn" style="margin-top:10px" onclick="saveHabs()">Enregistrer les habitudes</button>
       <div class="saved-toast" id="saved-toast-params">✓ Enregistré !</div>
+      <div class="st">Phrase en-tête</div>
+      <div class="card-sm">
+        <textarea id="p-header-phrase" placeholder="Ton intention, ta phrase de la semaine..." style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;background:var(--bg);color:var(--text);resize:none;min-height:64px;box-sizing:border-box" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onblur="saveHeaderPhrase()"></textarea>
+        <div class="saved-toast" id="saved-toast-phrase" style="margin-top:6px">✓ Enregistré !</div>
+      </div>
       <div class="st">Habitude principale</div>
       <div class="card-sm" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
         <span style="font-size:13px;color:var(--muted)">Streak affiché</span>
@@ -238,7 +232,6 @@
     <button class="nb" onclick="sv('trophees',this)"><span class="ni">🏆</span>Trophées</button>
     <button class="nb" onclick="sv('cagnotte',this)"><span class="ni">💰</span>Cagnotte</button>
     <button class="nb" onclick="sv('perf',this);rPerf()"><span class="ni">🏸</span>Perf</button>
-    <button class="nb" onclick="sv('bilan',this);loadBilan()"><span class="ni">✍️</span>Semaine</button>
     <button class="nb" onclick="sv('params',this);rParams();if(typeof updateSyncUI==='function')updateSyncUI()"><span class="ni">⚙</span>Réglages</button>
   </nav>
 </div>
