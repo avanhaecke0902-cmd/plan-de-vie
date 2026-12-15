@@ -22,7 +22,7 @@
           <div><div class="lvl-name" id="h-lname">Premier Pas</div><div class="era-name" id="h-era">La Recrue · Niveau 1</div></div>
           <div class="streak-b">🔥 <span id="h-streak">0</span> j</div>
         </div>
-        <div class="xp-row"><span id="h-xp-cur">0 XP</span><span id="h-xp-nxt">/ 150 XP pour le prochain niveau</span></div>
+        <div class="xp-row"><span id="h-xp-cur">0 XP</span><span id="h-xp-nxt">/ 150 XP</span></div>
         <div class="xp-bg"><div class="xp-fill" id="h-xp-bar" style="width:0%"></div></div>
       </div>
       <div id="date-card">
@@ -54,7 +54,7 @@
         </div>
       </div>
       <div id="mission-card">
-        <div class="mission-title">📋 Aujourd'hui</div>
+        <div class="mission-title">✍️ Phrase de la semaine</div>
         <div class="mission-text" id="mission-day"></div>
       </div>
       <div id="combo">⚡ Journée parfaite — Bonus ×1,5 XP activé !</div>
@@ -62,7 +62,6 @@
       <div id="hlist"></div>
       <div class="st" style="margin-top:16px">Habitudes de la semaine</div>
       <div id="wlist"></div>
-      <div id="today-tasks"></div>
     </div>
     <!-- SUIVI -->
     <div id="view-semaine" class="view">
@@ -79,12 +78,12 @@
         <div class="sgc"><div class="sgv" id="s-lvl">1</div><div class="sgk">Niveau</div></div>
         <div class="sgc"><div class="sgv" id="s-streak">0</div><div class="sgk">🔥 Série</div></div>
         <div class="sgc"><div class="sgv" id="s-days">0</div><div class="sgk">Jours actifs</div></div>
-        <div class="sgc"><div class="sgv" id="s-nic">0</div><div class="sgk">Jours nicotine</div></div>
+        <div class="sgc"><div class="sgv" id="s-nic">0</div><div class="sgk" id="s-nic-label">Streak</div></div>
         <div class="sgc"><div class="sgv" id="s-xptot">0</div><div class="sgk">XP Total</div></div>
       </div>
       <div id="avg4wk" style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px"></div>
       <div class="st">Habitudes — 4 dernières semaines</div>
-      <div id="hab-stats" style="background:var(--card);border-radius:var(--rs);padding:12px 14px;margin-bottom:10px"></div>
+      <div id="hab-stats" style="background:var(--card);border-radius:var(--rs);padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow-sm)"></div>
       <div class="wk-nav">
         <button class="wk-nav-btn" id="wk-prev" onclick="shiftWk(-1)">‹</button>
         <span class="wk-nav-lbl" id="wk-nav-lbl">Cette semaine</span>
@@ -152,6 +151,49 @@
       <div class="st">Historique</div>
       <div id="txlist"></div>
     </div>
+    <!-- PERF -->
+    <div id="view-perf" class="view">
+      <div class="perf-match-card">
+        <div class="perf-match-top">
+          <div>
+            <div class="perf-wins-count" id="perf-wins-count">0</div>
+            <div class="perf-wins-label">victoires cette saison</div>
+          </div>
+          <div class="perf-match-actions">
+            <button class="perf-win-btn" onclick="addMatchWin()">🏸 Victoire !</button>
+            <button class="perf-undo-btn" id="perf-undo-btn" onclick="undoLastWin()" style="display:none">↩ Annuler</button>
+          </div>
+        </div>
+      </div>
+      <div class="st">Dernières victoires</div>
+      <div id="perf-wins-list"></div>
+      <div class="st">Mon classement</div>
+      <div class="perf-rank-grid">
+        <div class="perf-rank-card">
+          <div class="perf-rank-label">🥇 Simple</div>
+          <input class="perf-rank-input" id="rank-simple" placeholder="ex : N3 — 450 pts" onblur="saveRankings()">
+        </div>
+        <div class="perf-rank-card">
+          <div class="perf-rank-label">🤝 Double</div>
+          <input class="perf-rank-input" id="rank-double" placeholder="ex : R4 — 380 pts" onblur="saveRankings()">
+        </div>
+        <div class="perf-rank-card">
+          <div class="perf-rank-label">💫 Mixte</div>
+          <input class="perf-rank-input" id="rank-mixte" placeholder="ex : R4 — 350 pts" onblur="saveRankings()">
+        </div>
+      </div>
+    </div>
+    <!-- BILAN -->
+    <div id="view-bilan" class="view">
+      <div class="st" style="margin-top:0">Phrase de la semaine</div>
+      <div class="bilan-block">
+        <h3>✍️ Mon intention cette semaine</h3>
+        <textarea id="b-phrase" placeholder="La phrase clé, l'intention, le focus de cette semaine..."></textarea>
+      </div>
+      <button class="save-btn" onclick="saveBilan()">Enregistrer</button>
+      <div class="saved-toast" id="saved-toast">✓ Enregistré !</div>
+      <div id="arch-list"></div>
+    </div>
     <!-- PARAMÈTRES -->
     <div id="view-params" class="view">
       <div class="st" style="margin-top:0">Habitudes quotidiennes</div>
@@ -163,6 +205,11 @@
       <div class="params-info">Modifier l'XP ou le poids € recalcule l'historique depuis le début.</div>
       <button class="save-btn" style="margin-top:10px" onclick="saveHabs()">Enregistrer les habitudes</button>
       <div class="saved-toast" id="saved-toast-params">✓ Enregistré !</div>
+      <div class="st">Habitude principale</div>
+      <div class="card-sm" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <span style="font-size:13px;color:var(--muted)">Streak affiché</span>
+        <select id="p-main-habit" onchange="saveMainHabit()" style="border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;font-family:inherit;color:var(--text);background:var(--bg);flex:1;max-width:190px"></select>
+      </div>
       <div class="st">Saison 1</div>
       <div class="card-sm" style="display:flex;align-items:center;justify-content:space-between">
         <span style="font-size:13px;color:var(--muted)">Date de fin</span>
@@ -184,62 +231,14 @@
       <input type="file" id="json-import" accept=".json" style="display:none" onchange="doImportJSON(this)">
       <button class="btn" style="margin-top:8px;background:var(--muted)" onclick="document.getElementById('json-import').click()">Restaurer depuis un fichier JSON</button>
     </div>
-    <!-- TÂCHES -->
-    <div id="view-tasks" class="view">
-      <div class="task-input-row">
-        <input type="text" id="task-input" placeholder="Nouvelle tâche..." onkeydown="if(event.key==='Enter')addTask()">
-        <button class="task-add-btn" onclick="addTask()">Ajouter</button>
-      </div>
-      <div id="task-list"></div>
-    </div>
-    <!-- BILAN -->
-    <div id="view-bilan" class="view">
-      <div class="st" style="margin-top:0">Bilan de cette semaine</div>
-      <div class="bilan-block">
-        <h3>📖 Bilan</h3>
-        <textarea id="b-bilan" placeholder="Comment s'est passée cette semaine ? Points forts, difficultés, apprentissages..."></textarea>
-      </div>
-      <div class="st" id="bilan-plan-title" style="margin-top:8px;margin-bottom:4px">Planification — semaine prochaine</div>
-      <div class="bilan-block">
-        <h3>📅 Lundi</h3>
-        <textarea id="b-lundi" placeholder="Ce que tu as prévu ou ce sur quoi tu veux rester focus lundi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Mardi</h3>
-        <textarea id="b-mardi" placeholder="Mardi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Mercredi</h3>
-        <textarea id="b-mercredi" placeholder="Mercredi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Jeudi</h3>
-        <textarea id="b-jeudi" placeholder="Jeudi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Vendredi</h3>
-        <textarea id="b-vendredi" placeholder="Vendredi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Samedi</h3>
-        <textarea id="b-samedi" placeholder="Samedi..."></textarea>
-      </div>
-      <div class="bilan-block">
-        <h3>📅 Dimanche</h3>
-        <textarea id="b-dimanche" placeholder="Dimanche..."></textarea>
-      </div>
-      <button class="save-btn" onclick="saveBilan()">Enregistrer</button>
-      <div class="saved-toast" id="saved-toast">✓ Bilan enregistré !</div>
-      <div id="arch-list"></div>
-    </div>
   </div>
   <nav id="nav">
     <button class="nb active" onclick="sv('today',this)"><span class="ni">✓</span>Aujourd'hui</button>
     <button class="nb" onclick="sv('semaine',this)"><span class="ni">📊</span>Suivi</button>
     <button class="nb" onclick="sv('trophees',this)"><span class="ni">🏆</span>Trophées</button>
     <button class="nb" onclick="sv('cagnotte',this)"><span class="ni">💰</span>Cagnotte</button>
-    <button class="nb" onclick="sv('tasks',this);rTasks()"><span class="ni">📋</span>Tâches</button>
-    <button class="nb" onclick="sv('bilan',this);loadBilan()"><span class="ni">📝</span>Bilan</button>
+    <button class="nb" onclick="sv('perf',this);rPerf()"><span class="ni">🏸</span>Perf</button>
+    <button class="nb" onclick="sv('bilan',this);loadBilan()"><span class="ni">✍️</span>Semaine</button>
     <button class="nb" onclick="sv('params',this);rParams();if(typeof updateSyncUI==='function')updateSyncUI()"><span class="ni">⚙</span>Réglages</button>
   </nav>
 </div>

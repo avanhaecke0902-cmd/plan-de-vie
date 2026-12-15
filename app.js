@@ -114,13 +114,13 @@ function getLvl(totalXP){
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 function defState(){
-  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[]};
+  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankings:{simple:'',double:'',mixte:''},mainHabit:'nicotine'};
 }
 function load(){
   try{
     const s=localStorage.getItem('pv1');if(!s)return defState();
     const saved=JSON.parse(s);const def=defState();
-    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[]};
+    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankings:saved.rankings||{simple:'',double:'',mixte:''},mainHabit:saved.mainHabit||'nicotine'};
   }catch(e){return defState();}
 }
 function save(sync=true){
@@ -539,59 +539,53 @@ function rCagnotte(){
 }
 
 // ── RENDER — MISSION ──────────────────────────────────────────────────────────
-const DAYS_FR=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 function rMission(){
   if(!st.bilans)return;
   const bilan=st.bilans[wk(dk())];
   const card=document.getElementById('mission-card');
   const md=document.getElementById('mission-day');
-  const today=DAYS_FR[new Date().getDay()];
-  const text=bilan&&bilan.days&&bilan.days[today];
+  const text=bilan&&bilan.phrase;
   if(text){md.textContent=text;card.classList.add('show');}
   else{card.classList.remove('show');}
 }
 
-// ── RENDER — BILAN ────────────────────────────────────────────────────────────
-const DAYS_ORDER=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
-const DAY_LABELS={lundi:'Lundi',mardi:'Mardi',mercredi:'Mercredi',jeudi:'Jeudi',vendredi:'Vendredi',samedi:'Samedi',dimanche:'Dimanche'};
+// ── RENDER — BILAN (phrase hebdo) ─────────────────────────────────────────────
 function wkLabel(wkKey){const parts=wkKey.split('-');return parts.length<2?wkKey:'Semaine '+parts[1]+' · '+parts[0];}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function loadBilan(){rBilan();}
 function autoResize(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
-function bindResize(){document.querySelectorAll('.bilan-block textarea').forEach(t=>{t.addEventListener('input',()=>autoResize(t));autoResize(t);});}
 function rBilan(){
   if(!st.bilans)st.bilans={};
   const curWk=wk(dk());
   const b=st.bilans[curWk]||{};
-  const nxt=st.bilans[planningTargetWkKey()]||{};
-  document.getElementById('b-bilan').value=b.bilan||'';
-  DAYS_ORDER.forEach(d=>{document.getElementById('b-'+d).value=(nxt.days&&nxt.days[d])||'';});
-  const planEl=document.getElementById('bilan-plan-title');
-  if(planEl){const day=new Date().getDay();planEl.textContent=day===1?'Planification — cette semaine':'Planification — semaine prochaine';}
+  const ta=document.getElementById('b-phrase');
+  if(ta){ta.value=b.phrase||'';autoResize(ta);ta.addEventListener('input',()=>autoResize(ta));}
   const arch=document.getElementById('arch-list');arch.innerHTML='';
-  const keys=Object.keys(st.bilans).filter(k=>k!==curWk&&st.bilans[k].bilan).sort((a,b)=>b.localeCompare(a));
+  const keys=Object.keys(st.bilans).filter(k=>{
+    const bk=st.bilans[k];
+    return k!==curWk&&((bk.phrase&&bk.phrase.trim())||(bk.bilan&&bk.bilan.trim()));
+  }).sort((a,b)=>b.localeCompare(a));
   if(!keys.length)return;
-  const title=document.createElement('div');title.className='arch-title';title.textContent='Bilans précédents';arch.appendChild(title);
+  const title=document.createElement('div');title.className='arch-title';title.textContent='Phrases précédentes';arch.appendChild(title);
   keys.forEach(k=>{
-    const b=st.bilans[k];
-    const dayRows=DAYS_ORDER.filter(d=>b.days&&b.days[d]).map(d=>`<div class="arch-section"><div class="arch-section-title">${DAY_LABELS[d]}</div><div class="arch-section-text">${esc(b.days[d])}</div></div>`).join('');
+    const bk=st.bilans[k];
+    const txt=bk.phrase||bk.bilan||'';
     const item=document.createElement('div');item.className='arch-item';
-    item.innerHTML=`<div class="arch-row" onclick="this.parentElement.classList.toggle('open')"><span class="arch-wk">${wkLabel(k)}</span><span class="arch-chev">▼</span></div><div class="arch-body">${b.bilan?`<div class="arch-section"><div class="arch-section-title">📖 Bilan</div><div class="arch-section-text">${esc(b.bilan)}</div></div>`:''}${dayRows}</div>`;
+    item.innerHTML=`<div class="arch-row" onclick="this.parentElement.classList.toggle('open')"><span class="arch-wk">${wkLabel(k)}</span><span class="arch-chev">▼</span></div><div class="arch-body"><div class="arch-section-text">${esc(txt)}</div></div>`;
     arch.appendChild(item);
   });
 }
 function saveBilan(){
   if(!st.bilans)st.bilans={};
-  const curKey=wk(dk()),nxtKey=planningTargetWkKey();
-  const days={};DAYS_ORDER.forEach(d=>{days[d]=document.getElementById('b-'+d).value.trim();});
-  st.bilans[curKey]={...(st.bilans[curKey]||{}),bilan:document.getElementById('b-bilan').value.trim()};
-  st.bilans[nxtKey]={...(st.bilans[nxtKey]||{}),days};
-  save();rMission();rBilan();bindResize();
+  const curKey=wk(dk());
+  const phrase=document.getElementById('b-phrase').value.trim();
+  st.bilans[curKey]={...(st.bilans[curKey]||{}),phrase};
+  save();rMission();rBilan();
   const toast=document.getElementById('saved-toast');
   toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000);
 }
 
-// ── RENDER — NICOTINE ─────────────────────────────────────────────────────────
+// ── RENDER — HABITUDE PRINCIPALE ─────────────────────────────────────────────
 function getNicStreak(){
   const today=dk();let streak=0;const d=new Date();
   const todayDone=!!(st.days[today]&&st.days[today].nicotine);
@@ -604,22 +598,41 @@ function getNicStreak(){
   }
   return streak;
 }
-function rNicotine(){
+function getMainStreak(){
+  const habId=st.mainHabit||'nicotine';
+  const today=dk();let streak=0;const d=new Date();
+  const todayDone=!!(st.days[today]&&st.days[today][habId]);
+  if(!todayDone)d.setDate(d.getDate()-1);
+  for(let i=0;i<365;i++){
+    const ds=d.toISOString().slice(0,10);
+    if(ds>today){d.setDate(d.getDate()-1);continue;}
+    if(st.days[ds]&&st.days[ds][habId]){streak++;d.setDate(d.getDate()-1);}
+    else break;
+  }
+  return streak;
+}
+function rMainHabit(){
   if(!document.getElementById('nic-count'))return;
-  const streak=getNicStreak(),today=dk();
-  const todayDone=!!(st.days[today]&&st.days[today].nicotine);
+  const habId=st.mainHabit||'nicotine';
+  const hab=getHabAll().find(h=>h.id===habId);
+  const habName=hab?hab.n:'Habitude principale';
+  const habIc=hab?(hab.ic||'⭐'):'⭐';
+  const streak=getMainStreak(),today=dk();
+  const todayDone=!!(st.days[today]&&st.days[today][habId]);
   const card=document.getElementById('nic-card');
   const lbl=document.getElementById('nic-label');
   const sub=document.getElementById('nic-sub');
   const cnt=document.getElementById('nic-count');
   const ic=document.getElementById('nic-ic');
   cnt.textContent=streak;
+  const lbNic=document.getElementById('s-nic-label');
+  if(lbNic)lbNic.textContent=habName.length>11?habName.slice(0,10)+'…':habName;
   if(!todayDone&&streak===0){
-    card.className='danger';ic.textContent='';lbl.textContent='Zéro nicotine';
+    card.className='danger';ic.textContent=habIc;lbl.textContent=habName;
     lbl.style.color='#b91c1c';cnt.style.color='#b91c1c';
-    sub.textContent="Coche l'habitude pour relancer le streak";
+    sub.textContent='Coche l\'habitude pour relancer le streak';
   }else{
-    card.className='clean';ic.textContent='';lbl.textContent='Jours sans nicotine';
+    card.className='clean';ic.textContent=habIc;lbl.textContent='Jours · '+habName;
     lbl.style.color='var(--success)';cnt.style.color='var(--success)';
     sub.textContent=streak===0?'Commence aujourd\'hui':streak>=30?'Incroyable — '+streak+' jours !':streak>=7?'Une semaine tenue !':'Continue comme ça';
   }
@@ -691,10 +704,19 @@ function rWeekCompare(){
 }
 
 // ── RENDER — PARAMÈTRES ───────────────────────────────────────────────────────
+function saveMainHabit(){
+  st.mainHabit=document.getElementById('p-main-habit').value;
+  save();rMainHabit();
+}
 function rParams(){
   renderHabList('params-habAll',getHabAll(),true);
   renderHabList('params-habWK',getHabWK(),false);
   document.getElementById('p-s1end').value=st.s1End||S1_END;
+  const sel=document.getElementById('p-main-habit');
+  if(sel){
+    const cur=st.mainHabit||'nicotine';
+    sel.innerHTML=getHabAll().map(h=>`<option value="${h.id}"${cur===h.id?' selected':''}>${h.ic||'⭐'} ${h.n}</option>`).join('');
+  }
 }
 function renderHabList(containerId,habs,hasDays){
   const el=document.getElementById(containerId);if(!el)return;
@@ -884,8 +906,54 @@ function clearDoneTasks(){
   save();rTasks();
 }
 
+// ── PERF ──────────────────────────────────────────────────────────────────────
+function addMatchWin(){
+  if(!st.matchWins)st.matchWins=[];
+  const win={id:'mw'+Date.now(),date:dk()};
+  st.matchWins.push(win);
+  st.balance+=1;
+  st.txs.push({id:Date.now(),n:'Victoire badminton 🏸',a:1,type:'earn',date:dk(),_mw:win.id});
+  checkTrophies();save();rPerf();rHdr();rCagnotte();
+}
+function undoLastWin(){
+  if(!st.matchWins||!st.matchWins.length)return;
+  const last=st.matchWins[st.matchWins.length-1];
+  st.matchWins.pop();
+  st.txs=st.txs.filter(t=>t._mw!==last.id);
+  st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
+  checkTrophies();save();rPerf();rHdr();rCagnotte();
+}
+function saveRankings(){
+  if(!st.rankings)st.rankings={};
+  const s=document.getElementById('rank-simple');
+  const d=document.getElementById('rank-double');
+  const m=document.getElementById('rank-mixte');
+  if(s)st.rankings.simple=s.value.trim();
+  if(d)st.rankings.double=d.value.trim();
+  if(m)st.rankings.mixte=m.value.trim();
+  save();
+}
+function rPerf(){
+  if(!st.matchWins)st.matchWins=[];
+  const cnt=document.getElementById('perf-wins-count');
+  if(cnt)cnt.textContent=st.matchWins.length;
+  const undoBtn=document.getElementById('perf-undo-btn');
+  if(undoBtn)undoBtn.style.display=st.matchWins.length?'block':'none';
+  const list=document.getElementById('perf-wins-list');
+  if(list){
+    const recent=[...st.matchWins].reverse().slice(0,10);
+    if(!recent.length){list.innerHTML='<div class="empty">Aucune victoire enregistrée</div>';}
+    else{list.innerHTML=recent.map(w=>`<div class="perf-win-item"><span class="perf-win-ic">🏸</span><span class="perf-win-date">${w.date}</span><span class="perf-win-amt">+1.00 €</span></div>`).join('');}
+  }
+  if(!st.rankings)st.rankings={};
+  const rS=document.getElementById('rank-simple');const rD=document.getElementById('rank-double');const rM=document.getElementById('rank-mixte');
+  if(rS)rS.value=st.rankings.simple||'';
+  if(rD)rD.value=st.rankings.double||'';
+  if(rM)rM.value=st.rankings.mixte||'';
+}
+
 // ── RENDER — ALL ──────────────────────────────────────────────────────────────
-function rAll(){rHdr();rToday();rNicotine();rCountdown();rSemaine();rHeatmap();rWeekCompare();rTrophees();rCagnotte();rMission();rTasks();}
+function rAll(){rHdr();rToday();rMainHabit();rCountdown();rSemaine();rHeatmap();rWeekCompare();rTrophees();rCagnotte();rMission();rPerf();}
 
 // ── ACTIONS ───────────────────────────────────────────────────────────────────
 function tog(id){
