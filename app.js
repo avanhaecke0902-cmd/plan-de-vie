@@ -155,11 +155,11 @@ function habs(d){
 }
 function gday(d){if(!st.days[d])st.days[d]={};return st.days[d];}
 function getBPW(){
-  const dailyW=getHabAll().reduce((s,h)=>{const d=h.days==='both'?7:h.days==='week'?5:2;return s+(h.w||0)*d;},0);
-  const weeklyW=getHabWK().reduce((s,h)=>s+(h.w||0),0);
-  const flexW=getHabFlex().reduce((s,h)=>s+(h.w||0)*(h.weekTarget||1),0);
-  const mw=dailyW+weeklyW+flexW;
-  return mw>0?30/mw:0;
+  const dailyXP=getHabAll().reduce((s,h)=>{const d=h.days==='both'?7:h.days==='week'?5:2;return s+h.xp*d;},0);
+  const weeklyXP=getHabWK().reduce((s,h)=>s+h.xp,0);
+  const flexXP=getHabFlex().reduce((s,h)=>s+h.xp*(h.weekTarget||1),0);
+  const total=dailyXP+weeklyXP+flexXP;
+  return total>0?30/total:0;
 }
 function getHabEmoji(id){
   const all=[...getHabAll(),...getHabWK()];
@@ -172,7 +172,7 @@ function getHabEmoji(id){
 function dayBgt(d){
   const data=st.days[d];if(!data)return 0;
   const bpw=getBPW();
-  return habs(d).reduce((s,h)=>s+(data[h.id]?(h.w||0)*bpw:0),0);
+  return habs(d).reduce((s,h)=>s+(data[h.id]?h.xp*bpw:0),0);
 }
 function dayXP(d){
   const data=st.days[d];if(!data)return 0;
@@ -184,7 +184,7 @@ function wkBgt(){
   const dailyBgt=getWkDates().reduce((s,d)=>s+dayBgt(d),0);
   const wkd=st.wkHabits[wk(dk())]||{};
   const bpw=getBPW();
-  const weeklyBgt=getHabWK().reduce((s,h)=>s+(wkd[h.id]?(h.w||0)*bpw:0),0);
+  const weeklyBgt=getHabWK().reduce((s,h)=>s+(wkd[h.id]?h.xp*bpw:0),0);
   return dailyBgt+weeklyBgt;
 }
 function wkXP(){
@@ -322,7 +322,7 @@ function rToday(){
         const done=!!flexSlots[h.id+'_'+i];
         const el=document.createElement('div');el.className='hi'+(done?' done':'');
         const label=target>1?h.n+' '+(i+1):h.n;
-        el.innerHTML=`<div class="hc"><svg class="ck" viewBox="0 0 12 12"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg></div><div class="hinfo"><div class="hn">${label}</div><div class="hx">+${h.xp} XP · +${h.w||0} €</div></div>`;
+        el.innerHTML=`<div class="hc"><svg class="ck" viewBox="0 0 12 12"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg></div><div class="hinfo"><div class="hn">${label}</div><div class="hx">+${h.xp} XP</div></div>`;
         el.onclick=()=>togFlex(h.id,i);flist.appendChild(el);
       }
     });
@@ -477,7 +477,7 @@ function rSemaine(){
   const wb=wkDates.reduce((s,d)=>s+dayBgt(d),0);
   const selWkd=st.wkHabits[wk(wkDates[0])]||{};
   const bpwRef=getBPW();
-  const wkHabBgt=getHabWK().reduce((s,h)=>s+(selWkd[h.id]?(h.w||0)*bpwRef:0),0);
+  const wkHabBgt=getHabWK().reduce((s,h)=>s+(selWkd[h.id]?h.xp*bpwRef:0),0);
   const totalWkBgt=wb+wkHabBgt;
   document.getElementById('w-bgt').textContent=totalWkBgt.toFixed(2)+' €';
   document.getElementById('w-bgt-bar').style.width=Math.min(100,totalWkBgt/30*100)+'%';
@@ -777,7 +777,6 @@ function renderFlexList(containerId,habs){
     row.innerHTML=`<input class="hab-edit-name" type="text" value="${esc(h.n)}" placeholder="Nom...">
       <div class="hab-edit-meta">
         <label>XP<input class="hab-edit-num" type="number" value="${h.xp}" min="1" max="200"></label>
-        <label>€<input class="hab-edit-num" type="number" value="${h.w||0}" min="0" max="200"></label>
         <label>×/sem<input class="hab-edit-num" type="number" value="${h.weekTarget||2}" min="1" max="14"></label>
       </div>
       <button class="hab-del-btn" onclick="delHabRow(this)">✕</button>`;
@@ -797,7 +796,6 @@ function renderHabList(containerId,habs,hasDays){
     row.innerHTML=`<input class="hab-edit-name" type="text" value="${esc(h.n)}" placeholder="Nom...">
       <div class="hab-edit-meta">
         <label>XP<input class="hab-edit-num" type="number" value="${h.xp}" min="1" max="200"></label>
-        <label>€<input class="hab-edit-num" type="number" value="${h.w||0}" min="0" max="200"></label>
         ${daysOpts}
       </div>
       <button class="hab-del-btn" onclick="delHabRow(this)">✕</button>`;
@@ -813,7 +811,6 @@ function addHab(type){
   row.innerHTML=`<input class="hab-edit-name" type="text" value="" placeholder="Nom de l'habitude">
     <div class="hab-edit-meta">
       <label>XP<input class="hab-edit-num" type="number" value="10" min="1" max="200"></label>
-      <label>€<input class="hab-edit-num" type="number" value="${isFlex?1:10}" min="0" max="200"></label>
       ${isFlex?`<label>×/sem<input class="hab-edit-num" type="number" value="2" min="1" max="14"></label>`:hasDays?`<select class="hab-edit-days"><option value="both">Sem+WE</option><option value="week">Semaine</option><option value="weekend">Week-end</option></select>`:''}
     </div>
     <button class="hab-del-btn" onclick="delHabRow(this)">✕</button>`;
@@ -831,8 +828,7 @@ function saveHabs(){
       const n=row.querySelector('.hab-edit-name').value.trim();
       const nums=row.querySelectorAll('.hab-edit-num');
       const xp=Math.max(1,parseInt(nums[0]?.value)||10);
-      const w=Math.max(0,parseInt(nums[1]?.value)||0);
-      const obj={id,n,xp,w};
+      const obj={id,n,xp};
       if(hasDays){
         obj.days=row.querySelector('.hab-edit-days')?.value||'both';
         const existing=getHabAll().find(h=>h.id===id);
@@ -852,10 +848,9 @@ function saveHabs(){
     const n=row.querySelector('.hab-edit-name').value.trim();
     const nums=row.querySelectorAll('.hab-edit-num');
     const xp=Math.max(1,parseInt(nums[0]?.value)||10);
-    const w=Math.max(0,parseInt(nums[1]?.value)||0);
-    const weekTarget=Math.max(1,parseInt(nums[2]?.value)||2);
+    const weekTarget=Math.max(1,parseInt(nums[1]?.value)||2);
     const existing=getHabFlex().find(h=>h.id===id);
-    return{id,n,xp,w,weekTarget,ic:existing?.ic||'⭐'};
+    return{id,n,xp,weekTarget,ic:existing?.ic||'⭐'};
   }).filter(h=>h.n);
   st.habAll=newHabAll;
   st.habWK=newHabWK.length?newHabWK:null;
@@ -1245,10 +1240,10 @@ function togWk(id){
   if(!st.wkHabits[wkKey])st.wkHabits[wkKey]={};
   const wd=st.wkHabits[wkKey],h=getHabWK().find(x=>x.id===id);if(!h)return;
   const bpw=getBPW();
-  const oldBgt=getHabWK().reduce((s,x)=>s+(wd[x.id]?(x.w||0)*bpw:0),0);
+  const oldBgt=getHabWK().reduce((s,x)=>s+(wd[x.id]?x.xp*bpw:0),0);
   const was=!!wd[id];wd[id]=!was;
   st.totalXP=Math.max(0,st.totalXP+(was?-h.xp:h.xp));
-  const newBgt=getHabWK().reduce((s,x)=>s+(wd[x.id]?(x.w||0)*bpw:0),0);
+  const newBgt=getHabWK().reduce((s,x)=>s+(wd[x.id]?x.xp*bpw:0),0);
   st.balance+=newBgt-oldBgt;
   st.txs=st.txs.filter(t=>!t._wk||t._wk!==wkKey);
   if(newBgt>0.001)st.txs.push({n:'Habitudes hebdo',a:newBgt,type:'earn',date:key,_wk:wkKey});
@@ -1268,7 +1263,7 @@ function togFlex(habId,slotIdx){
   const slots=st.flexLog[curWk]||{};
   let flexTotal=0;
   getHabFlex().forEach(fh=>{
-    for(let i=0;i<(fh.weekTarget||1);i++){if(slots[fh.id+'_'+i])flexTotal+=(fh.w||0)*bpw;}
+    for(let i=0;i<(fh.weekTarget||1);i++){if(slots[fh.id+'_'+i])flexTotal+=fh.xp*bpw;}
   });
   st.txs=st.txs.filter(t=>t._flexwk!==curWk);
   if(flexTotal>0.001)st.txs.push({id:Date.now(),n:'Habitudes flexibles',a:flexTotal,type:'earn',date:dk(),_flexwk:curWk});
