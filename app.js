@@ -943,6 +943,7 @@ function undoLastWin(){
   checkTrophies();save();rPerf();rHdr();rCagnotte();
 }
 let rankLineVis={simple:true,double:true,mixte:true};
+let rankSelectedDateIdx=null;
 function saveRankEntry(){
   if(!st.rankHistory)st.rankHistory={simple:[],double:[],mixte:[]};
   const today=dk();
@@ -962,13 +963,45 @@ function saveRankEntry(){
 }
 function toggleRankLine(type){
   rankLineVis[type]=!rankLineVis[type];
+  rankSelectedDateIdx=null;
   const btn=document.getElementById('toggle-'+type);
   if(btn)btn.classList.toggle('active',rankLineVis[type]);
   drawRankChart();
 }
+function onRankChartClick(e){
+  e.preventDefault();
+  const canvas=document.getElementById('rank-chart');
+  if(!canvas||!st.rankHistory)return;
+  const rect=canvas.getBoundingClientRect();
+  const clientX=e.changedTouches?e.changedTouches[0].clientX:e.clientX;
+  const clickX=clientX-rect.left;
+  const types=['simple','double','mixte'];
+  const allDates=new Set();
+  types.forEach(t=>{if(rankLineVis[t])(st.rankHistory[t]||[]).forEach(ev=>allDates.add(ev.date));});
+  const dates=[...allDates].sort();
+  if(!dates.length)return;
+  const W=canvas.offsetWidth;
+  const pad={l:42,r:10};
+  const cW=W-pad.l-pad.r;
+  const toX=i=>pad.l+(dates.length<=1?cW/2:i/(dates.length-1)*cW);
+  let nearestIdx=0,nearestDist=Infinity;
+  dates.forEach((d,i)=>{const dist=Math.abs(toX(i)-clickX);if(dist<nearestDist){nearestDist=dist;nearestIdx=i;}});
+  rankSelectedDateIdx=(rankSelectedDateIdx===nearestIdx)?null:nearestIdx;
+  drawRankChart();
+}
+function rankAtOrBefore(type,targetDate){
+  const hist=(st.rankHistory[type]||[]).filter(e=>e.rank>0&&e.date<=targetDate).sort((a,b)=>a.date.localeCompare(b.date));
+  return hist.length?hist[hist.length-1]:null;
+}
 function drawRankChart(){
   const canvas=document.getElementById('rank-chart');
   if(!canvas)return;
+  if(!canvas._rankClick){
+    canvas._rankClick=true;
+    canvas.addEventListener('click',onRankChartClick);
+    canvas.addEventListener('touchend',onRankChartClick);
+    canvas.style.cursor='pointer';
+  }
   const ctx=canvas.getContext('2d');
   const W=canvas.offsetWidth||canvas.parentElement.offsetWidth||300;
   const H=130;
@@ -981,6 +1014,7 @@ function drawRankChart(){
   const allDates=new Set();
   types.forEach(t=>{if(rankLineVis[t])(st.rankHistory[t]||[]).forEach(e=>allDates.add(e.date));});
   const dates=[...allDates].sort();
+  if(rankSelectedDateIdx!==null&&rankSelectedDateIdx>=dates.length)rankSelectedDateIdx=null;
   if(!dates.length){
     ctx.fillStyle='#6B7280';ctx.font='12px sans-serif';ctx.textAlign='center';
     ctx.fillText('Aucune donnée — enregistre ton premier rang ci-dessus',W/2,H/2);
@@ -994,14 +1028,10 @@ function drawRankChart(){
   const pad={t:12,b:22,l:42,r:10};
   const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
   const toX=i=>pad.l+(dates.length<=1?cW/2:i/(dates.length-1)*cW);
-  // lower rank number (better) = higher on chart → toYInv
   const toYInv=r=>pad.t+(r-minR)/range*cH;
   // grid lines
   ctx.strokeStyle='rgba(0,0,0,.06)';ctx.lineWidth=1;ctx.setLineDash([2,4]);
-  [0,.5,1].forEach(f=>{
-    const y=pad.t+f*cH;
-    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cW,y);ctx.stroke();
-  });
+  [0,.5,1].forEach(f=>{const y=pad.t+f*cH;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cW,y);ctx.stroke();});
   ctx.setLineDash([]);
   // Y axis labels
   ctx.fillStyle='#6B7280';ctx.font='9px sans-serif';ctx.textAlign='right';
@@ -1031,30 +1061,42 @@ function drawRankChart(){
       ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
     });
     const last=hist[hist.length-1];
-    lastPoints[type]={x:toX(dates.indexOf(last.date)),y:toYInv(last.rank),rank:last.rank,date:last.date};
+    lastPoints[type]={rank:last.rank,date:last.date};
   });
-  // labels on last dot of each line
-  ctx.font='bold 11px sans-serif';
-  Object.entries(lastPoints).forEach(([type,p])=>{
-    ctx.fillStyle=COLORS[type];
-    ctx.textAlign=p.x>W-55?'right':'left';
-    const lx=p.x>W-55?p.x-8:p.x+8;
-    const ly=Math.max(pad.t+8,Math.min(p.y-7,pad.t+cH));
-    ctx.fillText(p.rank,lx,ly);
-  });
-  // update legend below chart
+  // selected date indicator
+  const selDate=rankSelectedDateIdx!==null?dates[rankSelectedDateIdx]:null;
+  if(selDate){
+    const selX=toX(rankSelectedDateIdx);
+    ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;ctx.setLineDash([3,4]);
+    ctx.beginPath();ctx.moveTo(selX,pad.t);ctx.lineTo(selX,pad.t+cH);ctx.stroke();
+    ctx.setLineDash([]);
+    types.forEach(type=>{
+      if(!rankLineVis[type])return;
+      const entry=rankAtOrBefore(type,selDate);
+      if(!entry)return;
+      const y=toYInv(entry.rank);
+      ctx.beginPath();ctx.arc(selX,y,6,0,Math.PI*2);ctx.fillStyle=COLORS[type];ctx.fill();
+      ctx.beginPath();ctx.arc(selX,y,6,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    });
+  }
+  // update legend
   const leg=document.getElementById('rank-chart-legend');
   if(leg){
     const LABELS={simple:'🥇 Simple',double:'🤝 Double',mixte:'💫 Mixte'};
-    const items=types.filter(t=>rankLineVis[t]&&lastPoints[t]);
-    if(items.length){
-      leg.innerHTML=items.map(t=>{
-        const p=lastPoints[t];
-        return `<div class="rank-leg-item"><div class="rank-leg-label" style="color:${COLORS[t]}">${LABELS[t]}</div>`+
-          `<div class="rank-leg-rank" style="color:${COLORS[t]}">${p.rank}</div>`+
-          `<div class="rank-leg-date">${p.date.slice(5).replace('-','/')}</div></div>`;
-      }).join('');
-    }else{leg.innerHTML='';}
+    const items=types.filter(t=>rankLineVis[t]);
+    const legPoints={};
+    if(selDate){
+      items.forEach(t=>{const e=rankAtOrBefore(t,selDate);if(e)legPoints[t]={rank:e.rank,date:selDate};});
+    }else{
+      items.forEach(t=>{if(lastPoints[t])legPoints[t]=lastPoints[t];});
+    }
+    const visItems=items.filter(t=>legPoints[t]);
+    leg.innerHTML=visItems.length?visItems.map(t=>{
+      const p=legPoints[t];
+      return `<div class="rank-leg-item"><div class="rank-leg-label" style="color:${COLORS[t]}">${LABELS[t]}</div>`+
+        `<div class="rank-leg-rank" style="color:${COLORS[t]}">${p.rank}</div>`+
+        `<div class="rank-leg-date">${p.date.slice(5).replace('-','/')}</div></div>`;
+    }).join(''):'';
   }
 }
 function rPerf(){
