@@ -114,13 +114,19 @@ function getLvl(totalXP){
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 function defState(){
-  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankHistory:{simple:[],double:[],mixte:[]},mainHabit:'nicotine',headerPhrase:''};
+  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matches:[],rankHistory:{simple:[],double:[],mixte:[]},mainHabit:'nicotine',headerPhrase:''};
 }
 function load(){
   try{
     const s=localStorage.getItem('pv1');if(!s)return defState();
     const saved=JSON.parse(s);const def=defState();
-    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankHistory:saved.rankHistory||{simple:[],double:[],mixte:[]},mainHabit:saved.mainHabit!=null?saved.mainHabit:'nicotine',headerPhrase:saved.headerPhrase||''};
+    // migrate old matchWins → matches
+    let matches=saved.matches||[];
+    if(!matches.length&&saved.matchWins&&saved.matchWins.length){
+      matches=saved.matchWins.map(w=>({id:w.id,date:w.date,result:'win',opponent:'',opponentRank:null,note:''}));
+      (saved.txs||[]).forEach(t=>{if(t._mw)t._match=t._mw;});
+    }
+    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matches,rankHistory:saved.rankHistory||{simple:[],double:[],mixte:[]},mainHabit:saved.mainHabit!=null?saved.mainHabit:'nicotine',headerPhrase:saved.headerPhrase||''};
   }catch(e){return defState();}
 }
 function save(sync=true){
@@ -926,19 +932,33 @@ function clearDoneTasks(){
 }
 
 // ── PERF ──────────────────────────────────────────────────────────────────────
-function addMatchWin(){
-  if(!st.matchWins)st.matchWins=[];
-  const win={id:'mw'+Date.now(),date:dk()};
-  st.matchWins.push(win);
-  st.balance+=1;
-  st.txs.push({id:Date.now(),n:'Victoire badminton 🏸',a:1,type:'earn',date:dk(),_mw:win.id});
+let matchFormResult='win';
+function setMatchResult(r){
+  matchFormResult=r;
+  document.getElementById('mrb-win').classList.toggle('active',r==='win');
+  document.getElementById('mrb-loss').classList.toggle('active',r==='loss');
+}
+function addMatch(){
+  if(!st.matches)st.matches=[];
+  const opponent=(document.getElementById('match-opponent').value||'').trim();
+  const orankVal=document.getElementById('match-orank').value;
+  const opponentRank=orankVal?parseInt(orankVal):null;
+  const note=(document.getElementById('match-note').value||'').trim();
+  const id='match'+Date.now();
+  const m={id,date:dk(),result:matchFormResult,opponent,opponentRank,note};
+  st.matches.push(m);
+  if(matchFormResult==='win'){
+    st.balance+=1;
+    st.txs.push({id:Date.now(),n:'Victoire'+(opponent?' vs '+opponent:' badminton')+' 🏸',a:1,type:'earn',date:dk(),_match:id});
+  }
+  document.getElementById('match-opponent').value='';
+  document.getElementById('match-orank').value='';
+  document.getElementById('match-note').value='';
   checkTrophies();save();rPerf();rHdr();rCagnotte();
 }
-function undoLastWin(){
-  if(!st.matchWins||!st.matchWins.length)return;
-  const last=st.matchWins[st.matchWins.length-1];
-  st.matchWins.pop();
-  st.txs=st.txs.filter(t=>t._mw!==last.id);
+function deleteMatch(id){
+  st.matches=(st.matches||[]).filter(m=>m.id!==id);
+  st.txs=st.txs.filter(t=>t._match!==id&&t._mw!==id);
   st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
   checkTrophies();save();rPerf();rHdr();rCagnotte();
 }
@@ -1111,16 +1131,29 @@ function drawRankChart(){
   }
 }
 function rPerf(){
-  if(!st.matchWins)st.matchWins=[];
-  const cnt=document.getElementById('perf-wins-count');
-  if(cnt)cnt.textContent=st.matchWins.length;
-  const undoBtn=document.getElementById('perf-undo-btn');
-  if(undoBtn)undoBtn.style.display=st.matchWins.length?'block':'none';
-  const list=document.getElementById('perf-wins-list');
+  if(!st.matches)st.matches=[];
+  const wins=st.matches.filter(m=>m.result==='win').length;
+  const losses=st.matches.filter(m=>m.result==='loss').length;
+  const total=wins+losses;
+  const el_w=document.getElementById('perf-wins-count');
+  const el_l=document.getElementById('perf-losses-count');
+  const el_r=document.getElementById('perf-ratio');
+  if(el_w)el_w.textContent=wins;
+  if(el_l)el_l.textContent=losses;
+  if(el_r)el_r.textContent=total?Math.round(wins/total*100)+'%':'—';
+  const list=document.getElementById('perf-match-list');
   if(list){
-    const recent=[...st.matchWins].reverse().slice(0,10);
-    if(!recent.length){list.innerHTML='<div class="empty">Aucune victoire enregistrée</div>';}
-    else{list.innerHTML=recent.map(w=>`<div class="perf-win-item"><span class="perf-win-ic">🏸</span><span class="perf-win-date">${w.date}</span><span class="perf-win-amt">+1.00 €</span></div>`).join('');}
+    const recent=[...st.matches].reverse().slice(0,20);
+    if(!recent.length){list.innerHTML='<div class="empty">Aucun match enregistré</div>';}
+    else{list.innerHTML=recent.map(m=>{
+      const isWin=m.result==='win';
+      const badge=`<div class="match-badge ${isWin?'mw':'ml'}">${isWin?'V':'D'}</div>`;
+      const opp=m.opponent||'Adversaire inconnu';
+      const rank=m.opponentRank?` · rang ${m.opponentRank}`:'';
+      const earn=isWin?`<span class="match-earn">+1 €</span>`:'';
+      const note=m.note?`<div class="match-note-text">${m.note}</div>`:'';
+      return `<div class="match-item">${badge}<div class="match-info"><div class="match-opp-row"><span class="match-opp">${opp}</span><span class="match-orank-lbl">${rank}</span>${earn}</div><div class="match-date-lbl">${m.date.slice(5).replace('-','/')}</div>${note}</div><button class="match-del" onclick="deleteMatch('${m.id}')">✕</button></div>`;
+    }).join('');}
   }
   if(!st.rankHistory)st.rankHistory={simple:[],double:[],mixte:[]};
   ['simple','double','mixte'].forEach(type=>{

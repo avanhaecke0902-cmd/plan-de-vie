@@ -152,20 +152,34 @@
     </div>
     <!-- PERF -->
     <div id="view-perf" class="view">
-      <div class="perf-match-card">
-        <div class="perf-match-top">
-          <div>
-            <div class="perf-wins-count" id="perf-wins-count">0</div>
-            <div class="perf-wins-label">victoires cette saison</div>
-          </div>
-          <div class="perf-match-actions">
-            <button class="perf-win-btn" onclick="addMatchWin()">🏸 Victoire !</button>
-            <button class="perf-undo-btn" id="perf-undo-btn" onclick="undoLastWin()" style="display:none">↩ Annuler</button>
-          </div>
+      <div class="match-stats-card">
+        <div class="match-stat">
+          <div class="match-stat-val mwc" id="perf-wins-count">0</div>
+          <div class="match-stat-lbl">Victoires</div>
+        </div>
+        <div class="match-stat-sep"></div>
+        <div class="match-stat">
+          <div class="match-stat-val mlc" id="perf-losses-count">0</div>
+          <div class="match-stat-lbl">Défaites</div>
+        </div>
+        <div class="match-stat-sep"></div>
+        <div class="match-stat">
+          <div class="match-stat-val" id="perf-ratio">—</div>
+          <div class="match-stat-lbl">Ratio</div>
         </div>
       </div>
-      <div class="st">Dernières victoires</div>
-      <div id="perf-wins-list"></div>
+      <div class="match-form-card">
+        <div class="match-result-row">
+          <button class="mrb mrb-win active" id="mrb-win" onclick="setMatchResult('win')">🏆 Victoire</button>
+          <button class="mrb mrb-loss" id="mrb-loss" onclick="setMatchResult('loss')">💔 Défaite</button>
+        </div>
+        <input type="text" id="match-opponent" placeholder="Prénom Nom de l'adversaire" class="match-input" style="margin-top:10px">
+        <input type="number" id="match-orank" placeholder="Rang de l'adversaire (optionnel)" min="1" class="match-input" style="margin-top:8px">
+        <textarea id="match-note" class="match-textarea" placeholder="Rapport du match (optionnel)..."></textarea>
+        <button class="btn" onclick="addMatch()" style="margin-top:4px">Enregistrer le match</button>
+      </div>
+      <div class="st">Historique des matchs</div>
+      <div id="perf-match-list"></div>
       <div class="st">Rang français</div>
       <div class="perf-rank-grid">
         <div class="perf-rank-card">
