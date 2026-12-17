@@ -605,7 +605,7 @@ function getNicStreak(){
   return streak;
 }
 function getMainStreak(){
-  const habId=st.mainHabit||'nicotine';
+  const habId=st.mainHabit!=null?st.mainHabit:'nicotine';
   const today=dk();let streak=0;const d=new Date();
   const todayDone=!!(st.days[today]&&st.days[today][habId]);
   if(!todayDone)d.setDate(d.getDate()-1);
@@ -619,7 +619,7 @@ function getMainStreak(){
 }
 function rMainHabit(){
   if(!document.getElementById('nic-count'))return;
-  const habId=st.mainHabit||'nicotine';
+  const habId=st.mainHabit!=null?st.mainHabit:'nicotine';
   const card=document.getElementById('nic-card');
   if(!habId){
     if(card)card.style.display='none';
