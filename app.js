@@ -114,13 +114,13 @@ function getLvl(totalXP){
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 function defState(){
-  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankings:{simple:'',double:'',mixte:''},mainHabit:'nicotine',headerPhrase:''};
+  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matchWins:[],rankHistory:{simple:[],double:[],mixte:[]},mainHabit:'nicotine',headerPhrase:''};
 }
 function load(){
   try{
     const s=localStorage.getItem('pv1');if(!s)return defState();
     const saved=JSON.parse(s);const def=defState();
-    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankings:saved.rankings||{simple:'',double:'',mixte:''},mainHabit:saved.mainHabit||'nicotine',headerPhrase:saved.headerPhrase||''};
+    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matchWins:saved.matchWins||[],rankHistory:saved.rankHistory||{simple:[],double:[],mixte:[]},mainHabit:saved.mainHabit!=null?saved.mainHabit:'nicotine',headerPhrase:saved.headerPhrase||''};
   }catch(e){return defState();}
 }
 function save(sync=true){
@@ -620,12 +620,23 @@ function getMainStreak(){
 function rMainHabit(){
   if(!document.getElementById('nic-count'))return;
   const habId=st.mainHabit||'nicotine';
+  const card=document.getElementById('nic-card');
+  if(!habId){
+    if(card)card.style.display='none';
+    const lbNic=document.getElementById('s-nic-label');
+    const sNic=document.getElementById('s-nic');
+    if(lbNic)lbNic.closest('.sgc').style.display='none';
+    if(sNic)sNic.closest('.sgc').style.display='none';
+    return;
+  }
+  if(card)card.style.display='';
+  const sNicC=document.getElementById('s-nic');
+  if(sNicC)sNicC.closest('.sgc').style.display='';
   const hab=getHabAll().find(h=>h.id===habId);
   const habName=hab?hab.n:'Habitude principale';
   const habIc=hab?(hab.ic||'⭐'):'⭐';
   const streak=getMainStreak(),today=dk();
   const todayDone=!!(st.days[today]&&st.days[today][habId]);
-  const card=document.getElementById('nic-card');
   const lbl=document.getElementById('nic-label');
   const sub=document.getElementById('nic-sub');
   const cnt=document.getElementById('nic-count');
@@ -723,7 +734,7 @@ function rParams(){
   const sel=document.getElementById('p-main-habit');
   if(sel){
     const cur=st.mainHabit||'nicotine';
-    sel.innerHTML=getHabAll().map(h=>`<option value="${h.id}"${cur===h.id?' selected':''}>${h.ic||'⭐'} ${h.n}</option>`).join('');
+    sel.innerHTML=`<option value=""${cur===''?' selected':''}>— Aucune —</option>`+getHabAll().map(h=>`<option value="${h.id}"${cur===h.id?' selected':''}>${h.ic||'⭐'} ${h.n}</option>`).join('');
   }
 }
 function renderHabList(containerId,habs,hasDays){
@@ -931,15 +942,94 @@ function undoLastWin(){
   st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
   checkTrophies();save();rPerf();rHdr();rCagnotte();
 }
-function saveRankings(){
-  if(!st.rankings)st.rankings={};
-  const s=document.getElementById('rank-simple');
-  const d=document.getElementById('rank-double');
-  const m=document.getElementById('rank-mixte');
-  if(s)st.rankings.simple=s.value.trim();
-  if(d)st.rankings.double=d.value.trim();
-  if(m)st.rankings.mixte=m.value.trim();
-  save();
+let rankLineVis={simple:true,double:true,mixte:true};
+function saveRankEntry(){
+  if(!st.rankHistory)st.rankHistory={simple:[],double:[],mixte:[]};
+  const today=dk();
+  ['simple','double','mixte'].forEach(type=>{
+    const inp=document.getElementById('rank-'+type);
+    if(!inp)return;
+    const val=parseInt(inp.value);
+    if(!val||val<=0)return;
+    const hist=st.rankHistory[type];
+    const idx=hist.findIndex(e=>e.date===today);
+    if(idx>=0)hist[idx].rank=val;
+    else hist.push({date:today,rank:val});
+  });
+  save();rPerf();
+  const btn=document.getElementById('rank-save-btn');
+  if(btn){btn.textContent='✓ Enregistré !';setTimeout(()=>btn.textContent='Enregistrer le rang du jour',2000);}
+}
+function toggleRankLine(type){
+  rankLineVis[type]=!rankLineVis[type];
+  const btn=document.getElementById('toggle-'+type);
+  if(btn)btn.classList.toggle('active',rankLineVis[type]);
+  drawRankChart();
+}
+function drawRankChart(){
+  const canvas=document.getElementById('rank-chart');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth||canvas.parentElement.offsetWidth||300;
+  const H=130;
+  canvas.width=W*window.devicePixelRatio;canvas.height=H*window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio,window.devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+  if(!st.rankHistory)return;
+  const COLORS={simple:'#2E86AB',double:'#1D9E75',mixte:'#A23B72'};
+  const types=['simple','double','mixte'];
+  const allDates=new Set();
+  types.forEach(t=>{if(rankLineVis[t])(st.rankHistory[t]||[]).forEach(e=>allDates.add(e.date));});
+  const dates=[...allDates].sort();
+  if(!dates.length){
+    ctx.fillStyle='#6B7280';ctx.font='12px sans-serif';ctx.textAlign='center';
+    ctx.fillText('Aucune donnée — enregistre ton premier rang ci-dessus',W/2,H/2);
+    return;
+  }
+  let allRanks=[];
+  types.forEach(t=>{if(rankLineVis[t])(st.rankHistory[t]||[]).forEach(e=>allRanks.push(e.rank));});
+  if(!allRanks.length)return;
+  const minR=Math.min(...allRanks),maxR=Math.max(...allRanks);
+  const range=maxR-minR||1;
+  const pad={t:12,b:22,l:42,r:10};
+  const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
+  const toX=i=>pad.l+(dates.length<=1?cW/2:i/(dates.length-1)*cW);
+  // lower rank number (better) = higher on chart → toYInv
+  const toYInv=r=>pad.t+(r-minR)/range*cH;
+  // grid lines
+  ctx.strokeStyle='rgba(0,0,0,.06)';ctx.lineWidth=1;ctx.setLineDash([2,4]);
+  [0,.5,1].forEach(f=>{
+    const y=pad.t+f*cH;
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cW,y);ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  // Y axis labels
+  ctx.fillStyle='#6B7280';ctx.font='9px sans-serif';ctx.textAlign='right';
+  ctx.fillText('#'+minR,pad.l-4,pad.t+4);
+  ctx.fillText('#'+maxR,pad.l-4,pad.t+cH+4);
+  if(minR!==maxR)ctx.fillText('#'+Math.round((minR+maxR)/2),pad.l-4,pad.t+cH/2+4);
+  // X axis labels
+  ctx.textAlign='center';ctx.fillStyle='#6B7280';ctx.font='9px sans-serif';
+  ctx.fillText(dates[0].slice(5).replace('-','/'),toX(0),H-5);
+  if(dates.length>1)ctx.fillText(dates[dates.length-1].slice(5).replace('-','/'),toX(dates.length-1),H-5);
+  if(dates.length>2){const mid=Math.floor(dates.length/2);ctx.fillText(dates[mid].slice(5).replace('-','/'),toX(mid),H-5);}
+  // draw lines and dots
+  types.forEach(type=>{
+    if(!rankLineVis[type])return;
+    const hist=(st.rankHistory[type]||[]).filter(e=>e.rank>0).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!hist.length)return;
+    ctx.beginPath();ctx.strokeStyle=COLORS[type];ctx.lineWidth=2.5;ctx.lineJoin='round';
+    hist.forEach((e,i)=>{
+      const x=toX(dates.indexOf(e.date)),y=toYInv(e.rank);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    hist.forEach(e=>{
+      const x=toX(dates.indexOf(e.date)),y=toYInv(e.rank);
+      ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle=COLORS[type];ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    });
+  });
 }
 function rPerf(){
   if(!st.matchWins)st.matchWins=[];
@@ -953,11 +1043,15 @@ function rPerf(){
     if(!recent.length){list.innerHTML='<div class="empty">Aucune victoire enregistrée</div>';}
     else{list.innerHTML=recent.map(w=>`<div class="perf-win-item"><span class="perf-win-ic">🏸</span><span class="perf-win-date">${w.date}</span><span class="perf-win-amt">+1.00 €</span></div>`).join('');}
   }
-  if(!st.rankings)st.rankings={};
-  const rS=document.getElementById('rank-simple');const rD=document.getElementById('rank-double');const rM=document.getElementById('rank-mixte');
-  if(rS)rS.value=st.rankings.simple||'';
-  if(rD)rD.value=st.rankings.double||'';
-  if(rM)rM.value=st.rankings.mixte||'';
+  if(!st.rankHistory)st.rankHistory={simple:[],double:[],mixte:[]};
+  ['simple','double','mixte'].forEach(type=>{
+    const inp=document.getElementById('rank-'+type);
+    const lbl=document.getElementById('rank-'+type+'-latest');
+    const hist=(st.rankHistory[type]||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    if(inp&&hist.length)inp.value=hist[hist.length-1].rank;
+    if(lbl)lbl.textContent=hist.length?'Dernier : #'+hist[hist.length-1].rank+' ('+hist[hist.length-1].date.slice(5).replace('-','/')+')'  :'';
+  });
+  drawRankChart();
 }
 
 // ── RENDER — ALL ──────────────────────────────────────────────────────────────
@@ -1066,5 +1160,8 @@ function sv(name,btn){
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
 rAll();
-window.addEventListener('resize',()=>{if(document.getElementById('view-cagnotte').classList.contains('active'))rCagnotte();});
+window.addEventListener('resize',()=>{
+  if(document.getElementById('view-cagnotte').classList.contains('active'))rCagnotte();
+  if(document.getElementById('view-perf').classList.contains('active'))drawRankChart();
+});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));

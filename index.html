@@ -54,7 +54,6 @@
         </div>
       </div>
       <div id="mission-card">
-        <div class="mission-title">✍️ Phrase de la semaine</div>
         <div class="mission-text" id="mission-day"></div>
       </div>
       <div id="combo">⚡ Journée parfaite — Bonus ×1,5 XP activé !</div>
@@ -167,20 +166,33 @@
       </div>
       <div class="st">Dernières victoires</div>
       <div id="perf-wins-list"></div>
-      <div class="st">Mon classement</div>
+      <div class="st">Rang français</div>
       <div class="perf-rank-grid">
         <div class="perf-rank-card">
           <div class="perf-rank-label">🥇 Simple</div>
-          <input class="perf-rank-input" id="rank-simple" placeholder="ex : N3 — 450 pts" onblur="saveRankings()">
+          <input type="number" class="perf-rank-input" id="rank-simple" placeholder="ex : 1500" min="1">
+          <div class="perf-rank-latest" id="rank-simple-latest"></div>
         </div>
         <div class="perf-rank-card">
           <div class="perf-rank-label">🤝 Double</div>
-          <input class="perf-rank-input" id="rank-double" placeholder="ex : R4 — 380 pts" onblur="saveRankings()">
+          <input type="number" class="perf-rank-input" id="rank-double" placeholder="ex : 2000" min="1">
+          <div class="perf-rank-latest" id="rank-double-latest"></div>
         </div>
         <div class="perf-rank-card">
           <div class="perf-rank-label">💫 Mixte</div>
-          <input class="perf-rank-input" id="rank-mixte" placeholder="ex : R4 — 350 pts" onblur="saveRankings()">
+          <input type="number" class="perf-rank-input" id="rank-mixte" placeholder="ex : 1800" min="1">
+          <div class="perf-rank-latest" id="rank-mixte-latest"></div>
         </div>
+      </div>
+      <button class="btn" id="rank-save-btn" onclick="saveRankEntry()" style="margin-bottom:14px">Enregistrer le rang du jour</button>
+      <div class="st">Évolution du rang</div>
+      <div class="perf-rank-toggles">
+        <button class="prt prt-simple active" id="toggle-simple" onclick="toggleRankLine('simple')">🥇 Simple</button>
+        <button class="prt prt-double active" id="toggle-double" onclick="toggleRankLine('double')">🤝 Double</button>
+        <button class="prt prt-mixte active" id="toggle-mixte" onclick="toggleRankLine('mixte')">💫 Mixte</button>
+      </div>
+      <div class="card" style="margin-bottom:10px;padding:10px 12px">
+        <canvas id="rank-chart" height="130" style="width:100%;display:block"></canvas>
       </div>
     </div>
     <!-- PARAMÈTRES -->
