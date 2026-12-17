@@ -170,18 +170,6 @@
           <div class="match-stat-lbl">Ratio</div>
         </div>
       </div>
-      <div class="match-form-card">
-        <div class="match-result-row">
-          <button class="mrb mrb-win active" id="mrb-win" onclick="setMatchResult('win')">🏆 Victoire</button>
-          <button class="mrb mrb-loss" id="mrb-loss" onclick="setMatchResult('loss')">💔 Défaite</button>
-        </div>
-        <input type="text" id="match-opponent" placeholder="Prénom Nom de l'adversaire" class="match-input" style="margin-top:10px">
-        <input type="number" id="match-orank" placeholder="Rang de l'adversaire (optionnel)" min="1" class="match-input" style="margin-top:8px">
-        <textarea id="match-note" class="match-textarea" placeholder="Rapport du match (optionnel)..."></textarea>
-        <button class="btn" onclick="addMatch()" style="margin-top:4px">Enregistrer le match</button>
-      </div>
-      <div class="st">Historique des matchs</div>
-      <div id="perf-match-list"></div>
       <div class="st">Rang français</div>
       <div class="perf-rank-grid">
         <div class="perf-rank-card">
@@ -210,10 +198,25 @@
         <button class="prt prt-double active" id="toggle-double" onclick="toggleRankLine('double')">🤝 Double</button>
         <button class="prt prt-mixte active" id="toggle-mixte" onclick="toggleRankLine('mixte')">💫 Mixte</button>
       </div>
-      <div class="card" style="margin-bottom:10px;padding:10px 12px">
+      <div class="card" style="margin-bottom:16px;padding:10px 12px">
         <div id="rank-chart-legend" class="rank-legend"></div>
         <canvas id="rank-chart" height="130" style="width:100%;display:block"></canvas>
       </div>
+      <button class="match-accordion-btn" id="match-accordion-btn" onclick="toggleMatchForm()">
+        <span id="match-accordion-ic">＋</span> Nouveau match
+      </button>
+      <div class="match-form-card" id="match-form-card" style="display:none">
+        <div class="match-result-row">
+          <button class="mrb mrb-win active" id="mrb-win" onclick="setMatchResult('win')">🏆 Victoire</button>
+          <button class="mrb mrb-loss" id="mrb-loss" onclick="setMatchResult('loss')">💔 Défaite</button>
+        </div>
+        <input type="text" id="match-opponent" placeholder="Prénom Nom de l'adversaire" class="match-input" style="margin-top:10px">
+        <input type="number" id="match-orank" placeholder="Rang de l'adversaire (optionnel)" min="1" class="match-input" style="margin-top:8px">
+        <textarea id="match-note" class="match-textarea" placeholder="Rapport du match (optionnel)..."></textarea>
+        <button class="btn" onclick="addMatch()" style="margin-top:4px">Enregistrer le match</button>
+      </div>
+      <div class="st">Historique des matchs</div>
+      <div id="perf-match-list"></div>
     </div>
     <!-- PARAMÈTRES -->
     <div id="view-params" class="view">

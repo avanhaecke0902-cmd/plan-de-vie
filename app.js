@@ -157,7 +157,8 @@ function gday(d){if(!st.days[d])st.days[d]={};return st.days[d];}
 function getBPW(){
   const dailyW=getHabAll().reduce((s,h)=>{const d=h.days==='both'?7:h.days==='week'?5:2;return s+(h.w||0)*d;},0);
   const weeklyW=getHabWK().reduce((s,h)=>s+(h.w||0),0);
-  const mw=dailyW+weeklyW;
+  const flexW=getHabFlex().reduce((s,h)=>s+(h.w||0)*(h.weekTarget||1),0);
+  const mw=dailyW+weeklyW+flexW;
   return mw>0?30/mw:0;
 }
 function getHabEmoji(id){
@@ -1006,6 +1007,10 @@ function addMatch(){
   document.getElementById('match-opponent').value='';
   document.getElementById('match-orank').value='';
   document.getElementById('match-note').value='';
+  const form=document.getElementById('match-form-card');
+  const ic=document.getElementById('match-accordion-ic');
+  const btn=document.getElementById('match-accordion-btn');
+  if(form){form.style.display='none';if(ic)ic.textContent='＋';if(btn)btn.classList.remove('open');}
   checkTrophies();save();rPerf();rHdr();rCagnotte();
 }
 function deleteMatch(id){
@@ -1258,11 +1263,26 @@ function togFlex(habId,slotIdx){
   st.flexLog[curWk][slotKey]=!was;
   const h=getHabFlex().find(x=>x.id===habId);if(!h)return;
   st.totalXP=Math.max(0,st.totalXP+(was?-h.xp:h.xp));
-  const txId=habId+'_'+slotIdx+'_'+curWk;
-  st.txs=st.txs.filter(t=>t._flex!==txId);
-  if(!was&&(h.w||0)>0.001)st.txs.push({id:Date.now(),n:h.n+(h.weekTarget>1?' '+(slotIdx+1):''),a:h.w,type:'earn',date:dk(),_flex:txId});
+  // recalculate total flex cagnotte for this week (BPW-based, same pool as daily/weekly)
+  const bpw=getBPW();
+  const slots=st.flexLog[curWk]||{};
+  let flexTotal=0;
+  getHabFlex().forEach(fh=>{
+    for(let i=0;i<(fh.weekTarget||1);i++){if(slots[fh.id+'_'+i])flexTotal+=(fh.w||0)*bpw;}
+  });
+  st.txs=st.txs.filter(t=>t._flexwk!==curWk);
+  if(flexTotal>0.001)st.txs.push({id:Date.now(),n:'Habitudes flexibles',a:flexTotal,type:'earn',date:dk(),_flexwk:curWk});
   st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
   checkTrophies();save();rAll();
+}
+function toggleMatchForm(){
+  const form=document.getElementById('match-form-card');
+  const ic=document.getElementById('match-accordion-ic');
+  const btn=document.getElementById('match-accordion-btn');
+  const open=form.style.display==='none';
+  form.style.display=open?'block':'none';
+  ic.textContent=open?'−':'＋';
+  btn.classList.toggle('open',open);
 }
 function updateStreak(){
   const key=dk();if(st.lastDate===key)return;
