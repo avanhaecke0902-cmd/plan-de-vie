@@ -181,11 +181,15 @@ function dayXP(d){
   return all&&hs.length>0?Math.round(xp*1.5):xp;
 }
 function wkBgt(){
+  const curWk=wk(dk());
   const dailyBgt=getWkDates().reduce((s,d)=>s+dayBgt(d),0);
-  const wkd=st.wkHabits[wk(dk())]||{};
+  const wkd=st.wkHabits[curWk]||{};
   const bpw=getBPW();
   const weeklyBgt=getHabWK().reduce((s,h)=>s+(wkd[h.id]?h.xp*bpw:0),0);
-  return dailyBgt+weeklyBgt;
+  const slots=(st.flexLog||{})[curWk]||{};
+  let flexBgt=0;
+  getHabFlex().forEach(h=>{for(let i=0;i<(h.weekTarget||1);i++){if(slots[h.id+'_'+i])flexBgt+=h.xp*bpw;}});
+  return dailyBgt+weeklyBgt+flexBgt;
 }
 function wkXP(){
   let x=getWkDates().reduce((s,d)=>s+dayXP(d),0);
@@ -475,10 +479,14 @@ function rSemaine(){
     lbl.innerHTML=`<div class="xp-bar-lbl">${DAY_INITIALS[i]}</div>`;labels.appendChild(lbl);
   });
   const wb=wkDates.reduce((s,d)=>s+dayBgt(d),0);
-  const selWkd=st.wkHabits[wk(wkDates[0])]||{};
+  const selWkKey=wk(wkDates[0]);
+  const selWkd=st.wkHabits[selWkKey]||{};
   const bpwRef=getBPW();
   const wkHabBgt=getHabWK().reduce((s,h)=>s+(selWkd[h.id]?h.xp*bpwRef:0),0);
-  const totalWkBgt=wb+wkHabBgt;
+  const flexSlots=(st.flexLog||{})[selWkKey]||{};
+  let flexWkBgt=0;
+  getHabFlex().forEach(h=>{for(let i=0;i<(h.weekTarget||1);i++){if(flexSlots[h.id+'_'+i])flexWkBgt+=h.xp*bpwRef;}});
+  const totalWkBgt=wb+wkHabBgt+flexWkBgt;
   document.getElementById('w-bgt').textContent=totalWkBgt.toFixed(2)+' €';
   document.getElementById('w-bgt-bar').style.width=Math.min(100,totalWkBgt/30*100)+'%';
   rHabStats();
@@ -765,7 +773,7 @@ function rParams(){
   if(ta){ta.value=st.headerPhrase||'';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
   const sel=document.getElementById('p-main-habit');
   if(sel){
-    const cur=st.mainHabit||'nicotine';
+    const cur=st.mainHabit!=null?st.mainHabit:'nicotine';
     sel.innerHTML=`<option value=""${cur===''?' selected':''}>— Aucune —</option>`+getHabAll().map(h=>`<option value="${h.id}"${cur===h.id?' selected':''}>${h.ic||'⭐'} ${h.n}</option>`).join('');
   }
 }
