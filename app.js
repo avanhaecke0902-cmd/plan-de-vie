@@ -1005,9 +1005,9 @@ function drawRankChart(){
   ctx.setLineDash([]);
   // Y axis labels
   ctx.fillStyle='#6B7280';ctx.font='9px sans-serif';ctx.textAlign='right';
-  ctx.fillText('#'+minR,pad.l-4,pad.t+4);
-  ctx.fillText('#'+maxR,pad.l-4,pad.t+cH+4);
-  if(minR!==maxR)ctx.fillText('#'+Math.round((minR+maxR)/2),pad.l-4,pad.t+cH/2+4);
+  ctx.fillText(minR,pad.l-4,pad.t+4);
+  ctx.fillText(maxR,pad.l-4,pad.t+cH+4);
+  if(minR!==maxR)ctx.fillText(Math.round((minR+maxR)/2),pad.l-4,pad.t+cH/2+4);
   // X axis labels
   ctx.textAlign='center';ctx.fillStyle='#6B7280';ctx.font='9px sans-serif';
   ctx.fillText(dates[0].slice(5).replace('-','/'),toX(0),H-5);
@@ -1040,7 +1040,7 @@ function drawRankChart(){
     ctx.textAlign=p.x>W-55?'right':'left';
     const lx=p.x>W-55?p.x-8:p.x+8;
     const ly=Math.max(pad.t+8,Math.min(p.y-7,pad.t+cH));
-    ctx.fillText('#'+p.rank,lx,ly);
+    ctx.fillText(p.rank,lx,ly);
   });
   // update legend below chart
   const leg=document.getElementById('rank-chart-legend');
@@ -1051,7 +1051,7 @@ function drawRankChart(){
       leg.innerHTML=items.map(t=>{
         const p=lastPoints[t];
         return `<div class="rank-leg-item"><div class="rank-leg-label" style="color:${COLORS[t]}">${LABELS[t]}</div>`+
-          `<div class="rank-leg-rank" style="color:${COLORS[t]}">#${p.rank}</div>`+
+          `<div class="rank-leg-rank" style="color:${COLORS[t]}">${p.rank}</div>`+
           `<div class="rank-leg-date">${p.date.slice(5).replace('-','/')}</div></div>`;
       }).join('');
     }else{leg.innerHTML='';}
@@ -1075,7 +1075,7 @@ function rPerf(){
     const lbl=document.getElementById('rank-'+type+'-latest');
     const hist=(st.rankHistory[type]||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
     if(inp&&hist.length)inp.value=hist[hist.length-1].rank;
-    if(lbl)lbl.textContent=hist.length?'Dernier : #'+hist[hist.length-1].rank+' ('+hist[hist.length-1].date.slice(5).replace('-','/')+')'  :'';
+    if(lbl)lbl.textContent=hist.length?'Dernier : '+hist[hist.length-1].rank+' ('+hist[hist.length-1].date.slice(5).replace('-','/')+')'  :'';
   });
   drawRankChart();
 }
