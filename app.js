@@ -1014,6 +1014,7 @@ function drawRankChart(){
   if(dates.length>1)ctx.fillText(dates[dates.length-1].slice(5).replace('-','/'),toX(dates.length-1),H-5);
   if(dates.length>2){const mid=Math.floor(dates.length/2);ctx.fillText(dates[mid].slice(5).replace('-','/'),toX(mid),H-5);}
   // draw lines and dots
+  const lastPoints={};
   types.forEach(type=>{
     if(!rankLineVis[type])return;
     const hist=(st.rankHistory[type]||[]).filter(e=>e.rank>0).sort((a,b)=>a.date.localeCompare(b.date));
@@ -1029,7 +1030,32 @@ function drawRankChart(){
       ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle=COLORS[type];ctx.fill();
       ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
     });
+    const last=hist[hist.length-1];
+    lastPoints[type]={x:toX(dates.indexOf(last.date)),y:toYInv(last.rank),rank:last.rank,date:last.date};
   });
+  // labels on last dot of each line
+  ctx.font='bold 11px sans-serif';
+  Object.entries(lastPoints).forEach(([type,p])=>{
+    ctx.fillStyle=COLORS[type];
+    ctx.textAlign=p.x>W-55?'right':'left';
+    const lx=p.x>W-55?p.x-8:p.x+8;
+    const ly=Math.max(pad.t+8,Math.min(p.y-7,pad.t+cH));
+    ctx.fillText('#'+p.rank,lx,ly);
+  });
+  // update legend below chart
+  const leg=document.getElementById('rank-chart-legend');
+  if(leg){
+    const LABELS={simple:'🥇 Simple',double:'🤝 Double',mixte:'💫 Mixte'};
+    const items=types.filter(t=>rankLineVis[t]&&lastPoints[t]);
+    if(items.length){
+      leg.innerHTML=items.map(t=>{
+        const p=lastPoints[t];
+        return `<div class="rank-leg-item"><div class="rank-leg-label" style="color:${COLORS[t]}">${LABELS[t]}</div>`+
+          `<div class="rank-leg-rank" style="color:${COLORS[t]}">#${p.rank}</div>`+
+          `<div class="rank-leg-date">${p.date.slice(5).replace('-','/')}</div></div>`;
+      }).join('');
+    }else{leg.innerHTML='';}
+  }
 }
 function rPerf(){
   if(!st.matchWins)st.matchWins=[];
