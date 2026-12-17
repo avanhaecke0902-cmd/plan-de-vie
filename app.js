@@ -961,6 +961,17 @@ function saveRankEntry(){
   const btn=document.getElementById('rank-save-btn');
   if(btn){btn.textContent='✓ Enregistré !';setTimeout(()=>btn.textContent='Enregistrer le rang du jour',2000);}
 }
+function undoLastRankEntry(){
+  if(!st.rankHistory)return;
+  const allDates=[];
+  ['simple','double','mixte'].forEach(t=>(st.rankHistory[t]||[]).forEach(e=>allDates.push(e.date)));
+  if(!allDates.length)return;
+  const lastDate=allDates.sort().pop();
+  ['simple','double','mixte'].forEach(t=>{
+    st.rankHistory[t]=(st.rankHistory[t]||[]).filter(e=>e.date!==lastDate);
+  });
+  save();rPerf();
+}
 function toggleRankLine(type){
   rankLineVis[type]=!rankLineVis[type];
   rankSelectedDateIdx=null;
@@ -1119,6 +1130,9 @@ function rPerf(){
     if(inp&&hist.length)inp.value=hist[hist.length-1].rank;
     if(lbl)lbl.textContent=hist.length?'Dernier : '+hist[hist.length-1].rank+' ('+hist[hist.length-1].date.slice(5).replace('-','/')+')'  :'';
   });
+  const hasHistory=['simple','double','mixte'].some(t=>(st.rankHistory[t]||[]).length>0);
+  const rankUndoBtn=document.getElementById('rank-undo-btn');
+  if(rankUndoBtn)rankUndoBtn.style.display=hasHistory?'block':'none';
   drawRankChart();
 }
 

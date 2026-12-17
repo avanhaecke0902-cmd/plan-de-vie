@@ -184,7 +184,10 @@
           <div class="perf-rank-latest" id="rank-mixte-latest"></div>
         </div>
       </div>
-      <button class="btn" id="rank-save-btn" onclick="saveRankEntry()" style="margin-bottom:14px">Enregistrer le rang du jour</button>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn" id="rank-save-btn" onclick="saveRankEntry()" style="flex:1">Enregistrer le rang du jour</button>
+        <button class="perf-undo-btn" id="rank-undo-btn" onclick="undoLastRankEntry()" style="display:none;background:#fee2e2;border-color:#fca5a5;color:#b91c1c">↩ Annuler</button>
+      </div>
       <div class="st">Évolution du rang</div>
       <div class="perf-rank-toggles">
         <button class="prt prt-simple active" id="toggle-simple" onclick="toggleRankLine('simple')">🥇 Simple</button>
