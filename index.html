@@ -61,6 +61,8 @@
       <div id="hlist"></div>
       <div class="st" style="margin-top:16px">Habitudes de la semaine</div>
       <div id="wlist"></div>
+      <div class="st" id="st-flex" style="margin-top:16px;display:none">Habitudes flexibles</div>
+      <div id="flist"></div>
     </div>
     <!-- SUIVI -->
     <div id="view-semaine" class="view">
@@ -221,6 +223,10 @@
       <div class="st">Habitudes hebdomadaires</div>
       <div id="params-habWK"></div>
       <button class="btn-add" onclick="addHab('WK')">+ Ajouter une habitude</button>
+      <div class="st">Habitudes flexibles</div>
+      <div id="params-habFlex"></div>
+      <button class="btn-add" onclick="addHab('Flex')">+ Ajouter une habitude flexible</button>
+      <div class="params-info">Les habitudes flexibles se réinitialisent chaque semaine (lundi).</div>
       <div class="params-info">Modifier l'XP ou le poids € recalcule l'historique depuis le début.</div>
       <button class="save-btn" style="margin-top:10px" onclick="saveHabs()">Enregistrer les habitudes</button>
       <div class="saved-toast" id="saved-toast-params">✓ Enregistré !</div>

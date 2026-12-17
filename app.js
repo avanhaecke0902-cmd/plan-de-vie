@@ -114,7 +114,7 @@ function getLvl(totalXP){
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 function defState(){
-  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,s1End:'2027-06-30',updatedAt:0,tasks:[],matches:[],rankHistory:{simple:[],double:[],mixte:[]},mainHabit:'nicotine',headerPhrase:''};
+  return{totalXP:0,streak:0,lastDate:null,days:{},wkHabits:{},balance:0,txs:[],trophies:[],totalDays:0,nicStreak:0,bilans:{},habAll:null,habWK:null,habFlex:null,flexLog:{},s1End:'2027-06-30',updatedAt:0,tasks:[],matches:[],rankHistory:{simple:[],double:[],mixte:[]},mainHabit:'nicotine',headerPhrase:''};
 }
 function load(){
   try{
@@ -126,7 +126,7 @@ function load(){
       matches=saved.matchWins.map(w=>({id:w.id,date:w.date,result:'win',opponent:'',opponentRank:null,note:''}));
       (saved.txs||[]).forEach(t=>{if(t._mw)t._match=t._mw;});
     }
-    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matches,rankHistory:saved.rankHistory||{simple:[],double:[],mixte:[]},mainHabit:saved.mainHabit!=null?saved.mainHabit:'nicotine',headerPhrase:saved.headerPhrase||''};
+    return{...def,...saved,days:saved.days||{},bilans:saved.bilans||{},txs:saved.txs||[],trophies:saved.trophies||[],tasks:saved.tasks||[],matches,habFlex:saved.habFlex||null,flexLog:saved.flexLog||{},rankHistory:saved.rankHistory||{simple:[],double:[],mixte:[]},mainHabit:saved.mainHabit!=null?saved.mainHabit:'nicotine',headerPhrase:saved.headerPhrase||''};
   }catch(e){return defState();}
 }
 function save(sync=true){
@@ -148,6 +148,7 @@ function planningTargetWkKey(){
 function isWE(d){const dt=new Date(d+'T12:00:00');return dt.getDay()===0||dt.getDay()===6;}
 function getHabAll(){return st.habAll||DEFAULT_HABS;}
 function getHabWK(){return st.habWK||DEFAULT_HWK;}
+function getHabFlex(){return st.habFlex||[];}
 function habs(d){
   const all=getHabAll(),we=isWE(d);
   return all.filter(h=>h.days==='both'||(we?h.days==='weekend':h.days==='week'));
@@ -215,6 +216,11 @@ function recalcTotalXP(){
   Object.keys(st.wkHabits).forEach(wkKey=>{
     const wkd=st.wkHabits[wkKey];
     getHabWK().forEach(h=>{if(wkd&&wkd[h.id])total+=h.xp;});
+  });
+  Object.entries(st.flexLog||{}).forEach(([,slots])=>{
+    getHabFlex().forEach(h=>{
+      for(let i=0;i<(h.weekTarget||1);i++){if(slots[h.id+'_'+i])total+=h.xp;}
+    });
   });
   return total;
 }
@@ -302,6 +308,24 @@ function rToday(){
     el.innerHTML=`<div class="hc"><svg class="ck" viewBox="0 0 12 12"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg></div><div class="hinfo"><div class="hn">${h.n}</div><div class="hx">+${h.xp} XP</div></div>`;
     el.onclick=()=>togWk(h.id);wlist.appendChild(el);
   });
+  const flexHabs=getHabFlex();
+  const stFlexEl=document.getElementById('st-flex');
+  const flist=document.getElementById('flist');
+  if(stFlexEl)stFlexEl.style.display=flexHabs.length?'':'none';
+  if(flist){
+    flist.innerHTML='';
+    const flexSlots=(st.flexLog||{})[wkKey]||{};
+    flexHabs.forEach(h=>{
+      const target=h.weekTarget||1;
+      for(let i=0;i<target;i++){
+        const done=!!flexSlots[h.id+'_'+i];
+        const el=document.createElement('div');el.className='hi'+(done?' done':'');
+        const label=target>1?h.n+' '+(i+1):h.n;
+        el.innerHTML=`<div class="hc"><svg class="ck" viewBox="0 0 12 12"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg></div><div class="hinfo"><div class="hn">${label}</div><div class="hx">+${h.xp} XP · +${h.w||0} €</div></div>`;
+        el.onclick=()=>togFlex(h.id,i);flist.appendChild(el);
+      }
+    });
+  }
 }
 
 // ── SAISON ────────────────────────────────────────────────────────────────────
@@ -734,6 +758,7 @@ function saveMainHabit(){
 function rParams(){
   renderHabList('params-habAll',getHabAll(),true);
   renderHabList('params-habWK',getHabWK(),false);
+  renderFlexList('params-habFlex',getHabFlex());
   document.getElementById('p-s1end').value=st.s1End||S1_END;
   const ta=document.getElementById('p-header-phrase');
   if(ta){ta.value=st.headerPhrase||'';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
@@ -742,6 +767,21 @@ function rParams(){
     const cur=st.mainHabit||'nicotine';
     sel.innerHTML=`<option value=""${cur===''?' selected':''}>— Aucune —</option>`+getHabAll().map(h=>`<option value="${h.id}"${cur===h.id?' selected':''}>${h.ic||'⭐'} ${h.n}</option>`).join('');
   }
+}
+function renderFlexList(containerId,habs){
+  const el=document.getElementById(containerId);if(!el)return;
+  el.innerHTML='';
+  habs.forEach(h=>{
+    const row=document.createElement('div');row.className='hab-edit-row';row.dataset.id=h.id;
+    row.innerHTML=`<input class="hab-edit-name" type="text" value="${esc(h.n)}" placeholder="Nom...">
+      <div class="hab-edit-meta">
+        <label>XP<input class="hab-edit-num" type="number" value="${h.xp}" min="1" max="200"></label>
+        <label>€<input class="hab-edit-num" type="number" value="${h.w||0}" min="0" max="200"></label>
+        <label>×/sem<input class="hab-edit-num" type="number" value="${h.weekTarget||2}" min="1" max="14"></label>
+      </div>
+      <button class="hab-del-btn" onclick="delHabRow(this)">✕</button>`;
+    el.appendChild(row);
+  });
 }
 function renderHabList(containerId,habs,hasDays){
   const el=document.getElementById(containerId);if(!el)return;
@@ -765,14 +805,15 @@ function renderHabList(containerId,habs,hasDays){
 }
 function addHab(type){
   const newId='h'+Date.now();
-  const hasDays=type.toLowerCase()==='all';
+  const isFlex=type==='Flex';
+  const hasDays=type==='All';
   const container=document.getElementById('params-hab'+type);
   const row=document.createElement('div');row.className='hab-edit-row';row.dataset.id=newId;
   row.innerHTML=`<input class="hab-edit-name" type="text" value="" placeholder="Nom de l'habitude">
     <div class="hab-edit-meta">
       <label>XP<input class="hab-edit-num" type="number" value="10" min="1" max="200"></label>
-      <label>€<input class="hab-edit-num" type="number" value="10" min="0" max="200"></label>
-      ${hasDays?`<select class="hab-edit-days"><option value="both">Sem+WE</option><option value="week">Semaine</option><option value="weekend">Week-end</option></select>`:''}
+      <label>€<input class="hab-edit-num" type="number" value="${isFlex?1:10}" min="0" max="200"></label>
+      ${isFlex?`<label>×/sem<input class="hab-edit-num" type="number" value="2" min="1" max="14"></label>`:hasDays?`<select class="hab-edit-days"><option value="both">Sem+WE</option><option value="week">Semaine</option><option value="weekend">Week-end</option></select>`:''}
     </div>
     <button class="hab-del-btn" onclick="delHabRow(this)">✕</button>`;
   container.appendChild(row);
@@ -805,8 +846,19 @@ function saveHabs(){
   const newHabAll=readList('params-habAll',true);
   const newHabWK=readList('params-habWK',false);
   if(!newHabAll.length){alert("La liste d'habitudes ne peut pas être vide.");return;}
+  const newHabFlex=Array.from(document.querySelectorAll('#params-habFlex .hab-edit-row')).map(row=>{
+    const id=row.dataset.id;
+    const n=row.querySelector('.hab-edit-name').value.trim();
+    const nums=row.querySelectorAll('.hab-edit-num');
+    const xp=Math.max(1,parseInt(nums[0]?.value)||10);
+    const w=Math.max(0,parseInt(nums[1]?.value)||0);
+    const weekTarget=Math.max(1,parseInt(nums[2]?.value)||2);
+    const existing=getHabFlex().find(h=>h.id===id);
+    return{id,n,xp,w,weekTarget,ic:existing?.ic||'⭐'};
+  }).filter(h=>h.n);
   st.habAll=newHabAll;
   st.habWK=newHabWK.length?newHabWK:null;
+  st.habFlex=newHabFlex.length?newHabFlex:null;
   st.totalXP=recalcTotalXP();
   save();checkTrophies();rAll();
   const toast=document.getElementById('saved-toast-params');
@@ -1195,6 +1247,21 @@ function togWk(id){
   st.balance+=newBgt-oldBgt;
   st.txs=st.txs.filter(t=>!t._wk||t._wk!==wkKey);
   if(newBgt>0.001)st.txs.push({n:'Habitudes hebdo',a:newBgt,type:'earn',date:key,_wk:wkKey});
+  checkTrophies();save();rAll();
+}
+function togFlex(habId,slotIdx){
+  if(!st.flexLog)st.flexLog={};
+  const curWk=wk(dk());
+  if(!st.flexLog[curWk])st.flexLog[curWk]={};
+  const slotKey=habId+'_'+slotIdx;
+  const was=!!st.flexLog[curWk][slotKey];
+  st.flexLog[curWk][slotKey]=!was;
+  const h=getHabFlex().find(x=>x.id===habId);if(!h)return;
+  st.totalXP=Math.max(0,st.totalXP+(was?-h.xp:h.xp));
+  const txId=habId+'_'+slotIdx+'_'+curWk;
+  st.txs=st.txs.filter(t=>t._flex!==txId);
+  if(!was&&(h.w||0)>0.001)st.txs.push({id:Date.now(),n:h.n+(h.weekTarget>1?' '+(slotIdx+1):''),a:h.w,type:'earn',date:dk(),_flex:txId});
+  st.balance=st.txs.reduce((s,t)=>s+(t.type==='earn'?t.a:-t.a),0);
   checkTrophies();save();rAll();
 }
 function updateStreak(){
